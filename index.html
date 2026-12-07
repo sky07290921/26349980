@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暗．倾心才艺互动计算器</title>
+    <!-- 加载 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 加载 Google Fonts: Inter & Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans SC', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#090512',
+                            900: '#130b24',
+                            800: '#1e1238',
+                            700: '#2d1c54',
+                            600: '#3f2875',
+                        },
+                        neon: {
+                            gold: '#fbbf24',
+                            cyan: '#22d3ee',
+                            pink: '#f43f5e',
+                            purple: '#a855f7',
+                            emerald: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #130b24;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f2875;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a855f7;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* 确保小屏幕下 placeholder 字体紧凑不溢出 */
+        #totalDiamondsInput::placeholder {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="bg-night-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-neon-purple selection:text-white pb-12 overflow-x-hidden">
+
+    <!-- =================================================================
+         顶部永久置顶栏：品牌标题 + 显眼操作教学入口 + 步骤 1 在麦主播分页栏
+         ================================================================= -->
+    <header class="sticky top-0 z-40 bg-night-900/95 backdrop-blur-md border-b-2 border-night-700 shadow-2xl">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 pt-2.5 pb-3 space-y-2.5">
+            <!-- 第一行：品牌标题 + 操作教学按钮 + 快捷全局操作 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-neon-purple to-neon-pink flex items-center justify-center shadow-md shadow-neon-purple/30 shrink-0">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                                暗．倾心才艺互动计算器
+                            </h1>
+                            <!-- 显眼操作教学链接按钮 -->
+                            <button onclick="openTutorialModal()" class="btn-press px-2.5 py-0.5 rounded-full bg-gradient-to-r from-neon-gold to-amber-500 hover:from-amber-300 hover:to-amber-400 text-night-950 text-[11px] sm:text-xs font-black shadow-md shadow-amber-500/20 flex items-center gap-1 shrink-0 transition">
+                                <span>📖 操作教学</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">
+                            <span class="text-neon-gold font-semibold">玩家送钻石</span> ⇄ <span class="text-neon-cyan font-semibold">主播收豆子</span> (本地自动保存)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 玩家昵称 + 重置下一位玩家 + 复制全厅总账 + 清空 -->
+                <div class="flex items-center gap-1.5 flex-wrap justify-end w-full sm:w-auto">
+                    <div class="relative flex-1 sm:flex-initial sm:w-32 min-w-[100px]">
+                        <span class="absolute inset-y-0 left-2 flex items-center text-neon-gold text-[11px] font-bold">玩家</span>
+                        <input type="text" id="playerNameInput" placeholder="昵称(选填)" oninput="saveToLocalStorage()"
+                            class="w-full pl-8 pr-2 py-1.5 bg-night-800 border border-night-600 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-neon-cyan transition">
+                    </div>
+                    <button onclick="resetNextPlayer()" title="保留主播名单与主持标记，仅清零豆数与互动次数" class="btn-press px-2.5 py-1.5 bg-amber-950/90 hover:bg-amber-800 text-amber-200 border border-amber-500/60 rounded-lg text-xs font-bold transition shrink-0">
+                        🔄 重置下一位玩家
+                    </button>
+                    <button onclick="copyAllHostsReport()" class="btn-press px-2.5 py-1.5 bg-indigo-950/90 hover:bg-indigo-800 text-indigo-200 border border-indigo-500/60 rounded-lg text-xs font-bold transition shrink-0">
+                        📋 复制总账
+                    </button>
+                    <button onclick="openResetAllModal()" title="全部清空恢复默认" class="btn-press px-2.5 py-1.5 bg-rose-950/80 hover:bg-rose-800 text-rose-300 border border-rose-600/50 rounded-lg text-xs font-bold transition shrink-0">
+                        清空
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二行：步骤 1 置顶在麦主播分页栏 -->
+            <div class="bg-night-950/90 border border-night-700/90 rounded-xl p-2">
+                <div class="flex items-center justify-between gap-2 mb-1.5 px-1">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-slate-200 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded bg-neon-purple text-white text-[10px] font-black shrink-0">步骤 1</span>
+                        <span class="truncate">选择在麦主播（可改名、标记「🎙️ 设为主持」）</span>
+                    </div>
+                    <button onclick="addNewHost()" class="btn-press px-2.5 py-1 bg-neon-purple hover:bg-purple-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 transition shadow-sm">
+                        <span>+ 添加主播</span>
+                    </button>
+                </div>
+
+                <!-- 横向可滚动的主播置顶标签栏 -->
+                <div id="topHostTabsContainer" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+                    <!-- 由 JS 动态渲染 -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容流程区：步骤 2 → 步骤 3 → 步骤 4 -->
+    <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
+
+        <!-- =========================================================
+             步骤 2：输入当前主播豆数 & 追加累加器 & 扣除已点项目
+             ========================================================= -->
+        <section class="bg-night-900 border border-night-700 rounded-2xl p-3.5 sm:p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-lg bg-neon-gold text-night-950 text-xs font-black shrink-0">步骤 2</span>
+                    <span>核对【<span id="step2HostName" class="text-neon-cyan underline decoration-neon-cyan/50">主播1</span>】豆数与已点项目</span>
+                    <span id="step2HostRoleBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-[11px] font-black">
+                        🎙️ 本场主持（自动扣除收到的主持费）
+                    </span>
+                </h2>
+                <button onclick="clearCurrentHostSingleItems()" class="btn-press text-xs text-slate-400 hover:text-rose-400 underline px-2 py-1">
+                    清零此主播已点项
+                </button>
+            </div>
+
+            <!-- 累计数值输入区 + 追加流水弹窗切换 + 实时公式拆解条 -->
+            <div class="bg-night-800/90 border border-night-600 rounded-2xl p-3 sm:p-4 mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label for="totalDiamondsInput" class="text-xs sm:text-sm font-bold text-white">
+                        💎 当前主播累计总钻 / 收豆 (1:1)
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="quickAddDiamonds(100)" class="btn-press text-xs px-2 py-1 bg-night-700 hover:bg-night-600 text-neon-cyan rounded-lg font-bold">+100</button>
+                        <button onclick="quickAddDiamonds(520)" class="btn-press text-xs px-2 py-1 bg-night-700 hover:bg-night-600 text-neon-cyan rounded-lg font-bold">+520</button>
+                        <button onclick="quickAddDiamonds(1000)" class="btn-press text-xs px-2 py-1 bg-night-700 hover:bg-night-600 text-neon-cyan rounded-lg font-bold">+1000</button>
+                    </div>
+                </div>
+
+                <!-- 主输入框 + ➕ 追加豆数按钮 + 清除按钮（手机适配不溢出） -->
+                <div class="flex items-stretch gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <input type="number" id="totalDiamondsInput" min="0" step="1" placeholder="输入累计总钻/豆..."
+                            oninput="updateCurrentHostDiamonds(this.value)"
+                            class="w-full h-full bg-night-950 border-2 border-night-600 focus:border-neon-gold rounded-xl pl-3 pr-14 py-2.5 text-lg sm:text-2xl font-black text-neon-gold tabular-nums focus:outline-none">
+                        <button onclick="clearCurrentHostDiamonds()" 
+                            class="btn-press absolute right-2 top-1/2 -translate-y-1/2 text-[11px] bg-night-800 hover:bg-night-700 text-slate-300 px-2 py-1 rounded-lg font-semibold">清除</button>
+                    </div>
+                    <button onclick="toggleAppendPanel()" id="toggleAppendBtn"
+                        class="btn-press px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-neon-cyan to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-night-950 font-black text-xs sm:text-sm shadow-lg shadow-cyan-950/50 flex items-center gap-1 shrink-0 transition">
+                        <span>➕ 追加豆数</span>
+                    </button>
+                </div>
+
+                <!-- 折叠式「持续追加新送礼物」累加器面板 -->
+                <div id="appendGiftPanel" class="hidden mt-2.5 p-3 rounded-xl bg-cyan-950/40 border border-neon-cyan/50">
+                    <div class="text-xs font-bold text-neon-cyan mb-1.5">
+                        💡 玩家又新送了礼物？直接输入新送的钻石数，系统自动帮您累加到总值中：
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="appendAmountInput" min="1" step="1" placeholder="输入新送钻石数..."
+                            onkeydown="if(event.key==='Enter') confirmAppendDiamonds()"
+                            class="flex-1 min-w-0 bg-night-950 border border-neon-cyan/60 rounded-lg px-3 py-2 text-sm font-black text-white placeholder-slate-500 focus:outline-none">
+                        <button onclick="confirmAppendDiamonds()" class="btn-press px-3.5 py-2 rounded-lg bg-neon-cyan text-night-950 text-xs font-black shrink-0">
+                            确认累加
+                        </button>
+                        <button onclick="toggleAppendPanel(false)" class="btn-press px-2.5 py-2 rounded-lg bg-night-800 text-slate-400 text-xs font-bold shrink-0">
+                            收起
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 实时算式拆解条 -->
+                <div class="mt-3 p-2.5 sm:p-3 rounded-xl bg-night-950/90 border border-night-700 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold tabular-nums">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-slate-300">总累计 <strong id="formulaTotal" class="text-neon-gold text-sm sm:text-base">0</strong> 钻/豆</span>
+                        <span class="text-slate-500">－</span>
+                        <span class="text-slate-300">单人/双费扣除 <strong id="formulaSingle" class="text-rose-400 text-sm sm:text-base">0</strong> 豆</span>
+                        <span class="text-slate-500">－</span>
+                        <span class="text-slate-300">全麦扣除 <strong id="formulaAllMic" class="text-rose-400 text-sm sm:text-base">0</strong> 豆</span>
+                        <span class="text-slate-500">＝</span>
+                    </div>
+                    <div class="px-2.5 py-1 rounded-lg bg-neon-cyan/15 border border-neon-cyan/40 text-neon-cyan">
+                        剩余有效 <strong id="formulaRemaining" class="text-sm sm:text-lg font-black">0</strong> 豆
+                    </div>
+                </div>
+
+                <!-- 本场主持跨主播自动扣除双费主持费选项 + 说明 -->
+                <div id="hostFeeOptionBox" class="mt-2.5 p-2.5 rounded-xl bg-night-950/60 border border-night-700/80 flex flex-col gap-1.5 text-[11px] text-slate-300">
+                    <div id="normalAnchorHint">
+                        💡 <strong>普通主播模式</strong>：双费直接进入大头与主持账户，此处仅扣除<strong>单人净豆</strong>（如放学四小时扣 8,888 豆；纯双费扣 0 豆）。
+                    </div>
+                    <div id="activeHostHint" class="hidden space-y-1.5">
+                        <div class="text-amber-300 font-bold">
+                            🎙️ <strong>本场主持模式已开启</strong>：点选本人的互动项目时，除了单人净豆外，还会一并扣除他收到的<strong>主持费</strong>（纯双费/冠名也会扣除对应主持费）。
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-slate-200 select-none">
+                            <input type="checkbox" id="autoDeductOtherHostFeesCheck" checked onchange="toggleAutoDeductOtherHostFees(this.checked)"
+                                class="w-4 h-4 rounded accent-amber-400">
+                            <span>同步扣除玩家点给<strong>其他在麦主播</strong>时，流入本场主持账户的主持费（当前累计跨麦主持费：<strong id="crossHostFeeAmount" class="text-amber-300 tabular-nums">0</strong> 豆）</span>
+                        </label>
+                    </div>
+                    <div id="paidFeeBadge" class="hidden text-amber-300 font-bold tabular-nums">已记录纯双费/冠名：0 钻</div>
+                </div>
+            </div>
+
+            <!-- 22 项单人/纯双费/冠名扣除区（四分类切换） -->
+            <div>
+                <div class="text-xs sm:text-sm font-bold text-slate-200 mb-2.5">
+                    👇 点选玩家已购买的【单人才艺】或【已补双费/冠名记录】：
+                </div>
+
+                <!-- 四个分类切换按钮 -->
+                <div id="singleCategoryTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    <!-- 由 JS 动态渲染 -->
+                </div>
+
+                <!-- 单人项目卡片列表 -->
+                <div id="singleItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 由 JS 动态渲染 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             步骤 3：全麦才艺同步扣除（全厅所有在麦主播同步扣减）
+             ========================================================= -->
+        <section class="bg-night-900 border border-night-700 rounded-2xl p-3.5 sm:p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-lg bg-neon-cyan text-night-950 text-xs font-black shrink-0">步骤 3</span>
+                        <span>全麦才艺同步扣除（全厅在麦主播同步扣减）</span>
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-1">
+                        玩家送出全麦才艺时，点击对应项目将从顶部<strong class="text-neon-cyan">每一位在麦主播</strong>的累计豆数中同步扣除（当前每名主播共扣 <strong id="allMicPerHostTotal" class="text-rose-400 tabular-nums">0</strong> 豆）。
+                    </p>
+                </div>
+                <button onclick="resetAllMicCounts()" class="btn-press text-xs text-slate-400 hover:text-rose-400 underline px-2 py-1 shrink-0">
+                    清空全麦次数
+                </button>
+            </div>
+
+            <!-- 8 个全麦才艺按钮网格 -->
+            <div id="allMicButtonsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+                <!-- 由 JS 动态渲染 -->
+            </div>
+        </section>
+
+        <!-- =========================================================
+             步骤 4：结算核对与双费明细（有效豆数达标 & 双费参考）
+             ========================================================= -->
+        <section class="bg-gradient-to-b from-night-900 to-night-800 border-2 border-neon-cyan/50 rounded-2xl p-3.5 sm:p-6 shadow-2xl shadow-neon-cyan/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-neon-pink text-white text-xs font-black shrink-0">步骤 4</span>
+                    <span>【<span id="step4HostName" class="text-neon-cyan">主播1</span>】结算核对与双费明细</span>
+                </h2>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-night-950 text-slate-300 border border-night-700">
+                    双费分配 = 大头 50% + 主持 50%
+                </span>
+            </div>
+
+            <!-- 大字看板：剩余有效豆数 -->
+            <div class="bg-night-950/90 border border-neon-cyan/40 rounded-2xl p-4 sm:p-5 text-center mb-5">
+                <div class="text-xs sm:text-sm font-bold text-slate-300 mb-1">扣除已点单人项、主持双费与全麦才艺后，当前主播：</div>
+                <div id="heroRemainingBox" class="text-2xl sm:text-4xl font-black text-neon-cyan tabular-nums tracking-tight">
+                    剩余有效豆数：<span id="heroRemainingValue">0</span> 豆
+                </div>
+                <div id="heroPaidFeeSummary" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/50 text-amber-300 text-xs font-bold tabular-nums">
+                    <!-- 由 JS 动态填充已记录的纯双费/冠名汇总 -->
+                </div>
+                <div id="heroWarningText" class="text-xs text-rose-400 font-bold mt-2 hidden">
+                    ⚠️ 注意：已扣除的互动豆数超过了输入的累计总钻/豆，请核对玩家累计总数是否少填！
+                </div>
+            </div>
+
+            <!-- 目标凑数选择器 -->
+            <div class="bg-night-950/70 border border-night-700 rounded-2xl p-3.5 sm:p-4 mb-5">
+                <label for="targetGoalSelect" class="block text-xs sm:text-sm font-bold text-neon-gold mb-2">
+                    🎯 指定凑数目标（可指定玩家想凑的才艺，或自动比对所有已达标项）：
+                </label>
+                <select id="targetGoalSelect" onchange="renderStep4Results()" 
+                    class="w-full bg-night-900 border-2 border-night-600 focus:border-neon-gold rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-white focus:outline-none">
+                    <option value="auto">✨ 自动显示所有已达标项目（同净豆多双费并列比对）</option>
+                    <!-- 由 JS 动态填入 13 项含双费目标 -->
+                </select>
+            </div>
+
+            <!-- 动态结算结果卡片区 -->
+            <div id="analysisResultContainer" class="space-y-3 mb-6">
+                <!-- 由 JS 动态渲染 -->
+            </div>
+
+            <!-- 一键复制公屏播报 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-night-700">
+                <button onclick="copyCurrentHostReport()" class="btn-press py-3.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2 text-xs sm:text-sm transition">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    <span>📋 复制公屏播报（当前主播明细）</span>
+                </button>
+                <button onclick="copyAllHostsReport()" class="btn-press py-3.5 px-4 bg-gradient-to-r from-neon-purple to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black rounded-xl shadow-lg shadow-purple-950/60 flex items-center justify-center gap-2 text-xs sm:text-sm transition">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>📑 复制全厅多主播汇总总账</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =================================================================
+         操作教学弹窗（点击顶部「📖 操作教学」弹出，已同步更新主持规则与自然用语）
+         ================================================================= -->
+    <div id="tutorialModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-night-900 border-2 border-neon-purple/70 rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl">
+            <!-- 弹窗头部 -->
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-night-700 shrink-0">
+                <h3 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                    <span>📖</span>
+                    <span>暗．倾心才艺互动计算器 — 简易操作教学</span>
+                </h3>
+                <button onclick="closeTutorialModal()" class="btn-press p-1.5 rounded-lg bg-night-800 hover:bg-rose-800 text-slate-300 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- 弹窗滚动内容 -->
+            <div class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <div class="p-3 rounded-xl bg-night-950/90 border border-night-700 space-y-1.5">
+                    <div class="font-black text-neon-purple">1️⃣ 步骤 1：选好在麦主播 & 标记「🎙️ 设为主持」</div>
+                    <p class="text-slate-300">点击顶部标签内的输入框可直接修改主播昵称（如 <strong>知意</strong>）；如需同时算多位主播，点击 <strong>+ 添加主播</strong>。若某位主播同时是本场主持，请点一下该标签上的 <strong>🎙️ 设为主持</strong>。</p>
+                </div>
+
+                <!-- 本场主持特殊算账说明 -->
+                <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-500/60 space-y-1.5">
+                    <div class="font-black text-amber-300">🎙️ 关键规则：若该主播身兼「本场主持」如何扣豆？</div>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-200 text-xs">
+                        <li><strong>普通主播（未设为主持）</strong>：双费已直接进入大头与主持账户，所以只扣除<strong>单人净豆</strong>（例如 <code>放学四小时</code> 扣 <strong>8,888</strong> 豆，纯双费扣 <strong>0</strong> 豆）。</li>
+                        <li><strong>本场主持（已点亮 🎙️ 本场主持）</strong>：因为主持账户会收到双费中的<strong>主持费</strong>，系统会自动把主持收到的主持费一并扣除（例如点 <code>放学四小时</code> 会扣 <code>单人 8,888 + 主持费 1,999 = 10,887 豆</code>；若点纯双费如 <code>高试双费</code> 也会扣掉收到的 <code>45</code> 豆主持费），避免把主持费误算进凑新项目的有效豆数里。</li>
+                    </ul>
+                </div>
+
+                <div class="p-3 rounded-xl bg-night-950/90 border border-night-700 space-y-1.5">
+                    <div class="font-black text-neon-gold">2️⃣ 步骤 2：输入总豆数 & 扣掉已点单人/双费项</div>
+                    <p class="text-slate-300">填入玩家给当前主播累计送出的总钻石/豆数（1:1 对应），并在下方点选已购买的互动项目（按 <strong>+1</strong> 即可自动扣豆）。</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-night-950/90 border border-night-700 space-y-1.5">
+                    <div class="font-black text-neon-cyan">3️⃣ 步骤 3：勾选「全麦才艺」同步扣除</div>
+                    <p class="text-slate-300">若玩家送了全麦才艺（如全麦99游戏、指定试音、包场一小时），直接点 <strong>+1</strong>，系统会自动从<strong>所有在麦主播</strong>的豆数中同步扣减。</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-night-950/90 border border-night-700 space-y-1.5">
+                    <div class="font-black text-neon-pink">4️⃣ 步骤 4：看结算核对 & 一键复制公屏播报</div>
+                    <p class="text-slate-300">最下方自动显示<strong>剩余有效豆数</strong>、已达标选项及<strong>大头</strong>与<strong>主持</strong>各自应补双费；点 <strong>📋 复制公屏播报</strong> 可直接粘贴到直播间公屏。</p>
+                </div>
+
+                <!-- 持续计算秘籍 -->
+                <div class="p-3.5 rounded-xl bg-emerald-950/45 border border-emerald-500/50 space-y-1.5">
+                    <div class="font-black text-emerald-300 flex items-center gap-1.5">
+                        <span>💡 进阶技巧：如何持续累计计算同一玩家的多次购买？</span>
+                    </div>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-200 text-xs">
+                        <li><strong>不要按重置</strong>：只要同一位玩家还在厅里，不要点「重置下一位玩家」（系统会自动保存进度）。</li>
+                        <li><strong>用「➕ 追加豆数」累加</strong>：玩家每次新送礼物，点输入框旁的 <strong>➕ 追加豆数</strong> 输入新送金额，系统自动累加总值，免去心算加法。</li>
+                        <li><strong>忠实累加已购项目</strong>：他每点一次新才艺，就在对应项目上再点一次 <strong>+1</strong>，留下来的永远是最新可用有效豆数。</li>
+                        <li><strong>换人再重置</strong>：只有换另一位新玩家对账时，才点击顶部的 <strong>🔄 重置下一位玩家</strong>。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 弹窗底部按钮 -->
+            <div class="px-4 py-3 border-t border-night-700 flex justify-end shrink-0">
+                <button onclick="closeTutorialModal()" class="btn-press px-5 py-2 rounded-xl bg-neon-purple hover:bg-purple-500 text-white text-xs sm:text-sm font-black transition">
+                    我知道了，开始对账
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义 Toast 提示框 -->
+    <div id="toastBox" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 max-w-[90vw]">
+        <div class="px-4 py-2.5 rounded-xl bg-night-800 border border-neon-cyan/60 text-white text-xs sm:text-sm font-bold shadow-2xl flex items-center gap-2">
+            <span id="toastIcon">✅</span>
+            <span id="toastText">已复制到剪贴板</span>
+        </div>
+    </div>
+
+    <!-- 二次确认全部清空弹窗 -->
+    <div id="resetModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-night-900 border border-night-600 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-white mb-2">确定要全部清空重置吗？</h3>
+            <p class="text-xs text-slate-300 mb-5 leading-relaxed">此操作将清空玩家昵称、全麦次数、所有主播的豆数与互动记录，并恢复为默认“主播1”、“主播2”。如只需算下一位玩家，建议使用顶部的“🔄 重置下一位玩家”。</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeResetAllModal()" class="btn-press px-4 py-2 rounded-xl bg-night-800 hover:bg-night-700 text-slate-300 text-xs font-bold">取消</button>
+                <button onclick="confirmResetAll()" class="btn-press px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">确认全部清空</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'anqingxin_talent_calc_v2';
+
+        /**
+         * 步骤 3：全麦才艺同步扣除清单（共 8 项，与 Excel 100% 一致）
+         */
+        const ALL_MIC_ITEMS = [
+            { id: 'am1', name: '全麦试音', price: 20 },
+            { id: 'am2', name: '指定试音', price: 45 },
+            { id: 'am3', name: '全麦自选爆', price: 66 },
+            { id: 'am4', name: '全麦99游戏', price: 99 },
+            { id: 'am5', name: '全麦152游戏', price: 152 },
+            { id: 'am6', name: '全麦歌单', price: 223 },
+            { id: 'am7', name: '全麦学歌', price: 520 },
+            { id: 'am8', name: '包场一小时', price: 666 }
+        ];
+
+        /**
+         * 步骤 2：单人才艺 / 纯双费 / 冠名扣除清单（共 22 项，严格对应 Excel 拆账表）
+         * - 普通主播扣除 netBeans
+         * - 若该主播同时设为「🎙️ 本场主持」，则扣除 netBeans + hostShare（因为主持收到了双费中的主持费）
+         */
+        const SINGLE_ITEMS = [
+            // 1. 试音与歌单（3项）
+            { id: 's_v1', category: 'voice', name: '单人高试', price: 242, netBeans: 152, managerShare: 45, hostShare: 45, dualFee: 90, dualFeeButtonName: '高试双费 (90钻)', breakdownTag: '菜单242｜单人152 + 大头45 + 主持45' },
+            { id: 's_v2', category: 'voice', name: '单人半首歌', price: 718, netBeans: 520, managerShare: 99, hostShare: 99, dualFee: 198, dualFeeButtonName: '歌单双费 (198钻)', breakdownTag: '菜单718｜单人520 + 大头99 + 主持99' },
+            { id: 's_v3', category: 'voice', name: '单人一首歌', price: 1197, netBeans: 999, managerShare: 99, hostShare: 99, dualFee: 198, dualFeeButtonName: '歌单双费 (198钻)', breakdownTag: '菜单1197｜单人999 + 大头99 + 主持99' },
+
+            // 2. 游戏与刷脸（5项）
+            { id: 's_i1', category: 'interact', name: '代替惩罚', price: 273, netBeans: 233, managerShare: 20, hostShare: 20, dualFee: 40, dualFeeButtonName: '补20钻礼物×2 (合计40钻)', breakdownTag: '菜单273｜单人233 + 大头20 + 主持20' },
+            { id: 's_i2', category: 'interact', name: '单人刷脸1', price: 610, netBeans: 520, managerShare: 45, hostShare: 45, dualFee: 90, dualFeeButtonName: '高试双费 (90钻)', breakdownTag: '菜单610｜单人520 + 大头45 + 主持45' },
+            { id: 's_i3', category: 'interact', name: '一起玩游戏', price: 824, netBeans: 520, managerShare: 152, hostShare: 152, dualFee: 304, dualFeeButtonName: '互动双费 (304钻)', breakdownTag: '菜单824｜单人520 + 大头152 + 主持152' },
+            { id: 's_i4', category: 'interact', name: '单人刷脸2', price: 2132, netBeans: 1666, managerShare: 233, hostShare: 233, dualFee: 466, dualFeeButtonName: '补233钻礼物×2 (合计466钻)', breakdownTag: '菜单2132｜单人1666 + 大头233 + 主持233' },
+            { id: 's_i5', category: 'interact', name: '单人刷脸3', price: 15672, netBeans: 13140, managerShare: 1266, hostShare: 1266, dualFee: 2532, dualFeeButtonName: '出走双费2(一小时) (2532钻)', breakdownTag: '菜单15672｜单人13140 + 大头1266 + 主持1266' },
+
+            // 3. 放学陪伴（5项）
+            { id: 's_l1', category: 'leave', name: '放学半小时', price: 2706, netBeans: 1666, managerShare: 520, hostShare: 520, dualFee: 1040, dualFeeButtonName: '出走双费1(半小时) (1040钻)', breakdownTag: '菜单2706｜单人1666 + 大头520 + 主持520' },
+            { id: 's_l2', category: 'leave', name: '放学一小时', price: 5754, netBeans: 3222, managerShare: 1266, hostShare: 1266, dualFee: 2532, dualFeeButtonName: '出走双费2(一小时) (2532钻)', breakdownTag: '菜单5754｜单人3222 + 大头1266 + 主持1266' },
+            { id: 's_l3', category: 'leave', name: '放学两小时', price: 8532, netBeans: 5200, managerShare: 1666, hostShare: 1666, dualFee: 3332, dualFeeButtonName: '出走双费3(两小时) (3332钻)', breakdownTag: '菜单8532｜单人5200 + 大头1666 + 主持1666' },
+            { id: 's_l4', category: 'leave', name: '放学四小时', price: 12886, netBeans: 8888, managerShare: 1999, hostShare: 1999, dualFee: 3998, dualFeeButtonName: '出走双费4(四小时) (3998钻)', breakdownTag: '菜单12886｜单人8888 + 大头1999 + 主持1999' },
+            { id: 's_l5', category: 'leave', name: '一整天不上学', price: 46687, netBeans: 39999, managerShare: 3344, hostShare: 3344, dualFee: 6688, dualFeeButtonName: '出走双费5(全天) (6688钻)', breakdownTag: '菜单46687｜单人39999 + 大头3344 + 主持3344' },
+
+            // 4. 纯双费与冠名（9项，普通主播扣 0 豆；本场主持扣 hostShare 豆）
+            { id: 's_f1', category: 'fee', name: '高试双费', price: 90, netBeans: 0, managerShare: 45, hostShare: 45, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单90｜纯补费：大头45 + 主持45' },
+            { id: 's_f2', category: 'fee', name: '歌单双费', price: 198, netBeans: 0, managerShare: 99, hostShare: 99, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单198｜纯补费：大头99 + 主持99' },
+            { id: 's_f3', category: 'fee', name: '互动双费', price: 304, netBeans: 0, managerShare: 152, hostShare: 152, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单304｜纯补费：大头152 + 主持152' },
+            { id: 's_f4', category: 'fee', name: '出走双费1(半小时)', price: 1040, netBeans: 0, managerShare: 520, hostShare: 520, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单1040｜纯补费：大头520 + 主持520' },
+            { id: 's_f5', category: 'fee', name: '出走双费2(一小时)', price: 2532, netBeans: 0, managerShare: 1266, hostShare: 1266, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单2532｜纯补费：大头1266 + 主持1266' },
+            { id: 's_f6', category: 'fee', name: '冠名一个月', price: 2628, netBeans: 0, managerShare: 1314, hostShare: 1314, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单2628｜纯冠名：大头1314 + 主持1314' },
+            { id: 's_f7', category: 'fee', name: '出走双费3(两小时)', price: 3332, netBeans: 0, managerShare: 1666, hostShare: 1666, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单3332｜纯补费：大头1666 + 主持1666' },
+            { id: 's_f8', category: 'fee', name: '出走双费4(四小时)', price: 3998, netBeans: 0, managerShare: 1999, hostShare: 1999, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单3998｜纯补费：大头1999 + 主持1999' },
+            { id: 's_f9', category: 'fee', name: '出走双费5(全天)', price: 6688, netBeans: 0, managerShare: 3344, hostShare: 3344, dualFee: 0, dualFeeButtonName: '', breakdownTag: '菜单6688｜纯补费：大头3344 + 主持3344' }
+        ];
+
+        // 13 项含双费才艺目标（按净豆门槛从低到高排列）
+        const GOAL_TARGETS = SINGLE_ITEMS
+            .filter(item => item.dualFee > 0)
+            .sort((a, b) => a.netBeans - b.netBeans || a.dualFee - b.dualFee);
+
+        const SINGLE_CATEGORIES = [
+            { id: 'voice', label: '🎤 试音与歌单' },
+            { id: 'interact', label: '🎮 游戏与刷脸' },
+            { id: 'leave', label: '🌙 放学陪伴' },
+            { id: 'fee', label: '💰 已补双费/冠名' }
+        ];
+
+        // 全局状态（支持 designationHostId 标记哪位主播是「本场主持」）
+        let state = {
+            activeCategory: 'voice',
+            activeHostId: 'host_1',
+            designatedHostId: null, // 记录当前被设为「本场主持」的主播 ID
+            autoDeductOtherHostFees: true, // 当某主播设为主持时，是否自动扣除其他主播已点项目产生的主持费
+            allMicCounts: {},
+            hosts: [
+                { id: 'host_1', name: '主播1', totalDiamonds: 0, singleCounts: {} },
+                { id: 'host_2', name: '主播2', totalDiamonds: 0, singleCounts: {} }
+            ]
+        };
+
+        let hostSequence = 2;
+
+        function initApp() {
+            populateTargetGoalSelect();
+            loadFromLocalStorage();
+            renderAll();
+        }
+
+        function saveToLocalStorage() {
+            try {
+                const payload = {
+                    playerName: document.getElementById('playerNameInput').value || '',
+                    hostSequence,
+                    state
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                // 忽略隐私模式下 localStorage 限制
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.state && Array.isArray(parsed.state.hosts) && parsed.state.hosts.length > 0) {
+                    state = {
+                        designatedHostId: null,
+                        autoDeductOtherHostFees: true,
+                        ...parsed.state
+                    };
+                    hostSequence = parsed.hostSequence || state.hosts.length;
+                    document.getElementById('playerNameInput').value = parsed.playerName || '';
+                }
+            } catch (e) {
+                // 解析失败时使用默认状态
+            }
+        }
+
+        function getActiveHost() {
+            return state.hosts.find(h => h.id === state.activeHostId) || state.hosts[0];
+        }
+
+        function isRoomHost(hostId) {
+            return state.designatedHostId === hostId;
+        }
+
+        /**
+         * 计算当某位主播被设为「本场主持」时，其他在麦主播已点项目产生的主持费总和
+         */
+        function getCrossAnchorsHostFeeTotal(hostId) {
+            if (!isRoomHost(hostId)) return 0;
+            let crossFee = 0;
+            state.hosts.forEach(other => {
+                if (other.id === hostId) return;
+                SINGLE_ITEMS.forEach(item => {
+                    const count = other.singleCounts[item.id] || 0;
+                    if (count > 0 && item.hostShare > 0) {
+                        crossFee += item.hostShare * count;
+                    }
+                });
+            });
+            return crossFee;
+        }
+
+        function computeHostAccount(host) {
+            const isHostRole = isRoomHost(host.id);
+
+            let allMicDeducted = 0;
+            ALL_MIC_ITEMS.forEach(item => {
+                const count = state.allMicCounts[item.id] || 0;
+                if (count > 0) allMicDeducted += item.price * count;
+            });
+
+            let singleNetDeducted = 0;
+            let ownHostFeeDeducted = 0;
+            let paidPureFeeTotal = 0;
+            let paidPureFeeHead = 0;
+            let paidPureFeeHost = 0;
+
+            SINGLE_ITEMS.forEach(item => {
+                const count = host.singleCounts[item.id] || 0;
+                if (count > 0) {
+                    singleNetDeducted += item.netBeans * count;
+                    if (isHostRole && item.hostShare > 0) {
+                        ownHostFeeDeducted += item.hostShare * count;
+                    }
+                    if (item.category === 'fee') {
+                        paidPureFeeTotal += item.price * count;
+                        paidPureFeeHead += item.managerShare * count;
+                        paidPureFeeHost += item.hostShare * count;
+                    }
+                }
+            });
+
+            const crossHostFeeRaw = getCrossAnchorsHostFeeTotal(host.id);
+            const crossHostFeeApplied = (isHostRole && state.autoDeductOtherHostFees) ? crossHostFeeRaw : 0;
+
+            const singleDeducted = singleNetDeducted + ownHostFeeDeducted + crossHostFeeApplied;
+            const total = Number(host.totalDiamonds) || 0;
+            const remainingBeans = total - singleDeducted - allMicDeducted;
+
+            return {
+                isHostRole,
+                total,
+                singleNetDeducted,
+                ownHostFeeDeducted,
+                crossHostFeeRaw,
+                crossHostFeeApplied,
+                singleDeducted,
+                allMicDeducted,
+                remainingBeans,
+                paidPureFeeTotal,
+                paidPureFeeHead,
+                paidPureFeeHost
+            };
+        }
+
+        /* =========================================================
+           步骤 1：置顶在麦主播分页栏渲染与交互（支持「🎙️ 设为主持」）
+           ========================================================= */
+        function renderTopHostTabs() {
+            const container = document.getElementById('topHostTabsContainer');
+            container.innerHTML = state.hosts.map(host => {
+                const isActive = host.id === state.activeHostId;
+                const isDesignatedHost = isRoomHost(host.id);
+                const acc = computeHostAccount(host);
+
+                return `
+                    <div onclick="selectHost('${host.id}')"
+                        class="cursor-pointer shrink-0 rounded-xl px-2.5 py-1.5 border-2 transition flex items-center gap-2 min-w-[165px] sm:min-w-[185px] ${
+                            isActive 
+                            ? 'bg-night-800 border-neon-cyan shadow-md shadow-neon-cyan/20' 
+                            : 'bg-night-900/80 border-night-700 hover:border-night-500'
+                        }">
+                        <span class="w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-neon-cyan animate-pulse' : 'bg-slate-600'}"></span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1">
+                                <input type="text" value="${escapeHtml(host.name)}"
+                                    onclick="event.stopPropagation(); selectHost('${host.id}')"
+                                    oninput="renameHost('${host.id}', this.value)"
+                                    placeholder="输入主播名"
+                                    title="点击可直接修改主播名称"
+                                    class="w-full bg-night-950/80 focus:bg-night-950 border border-transparent focus:border-neon-purple rounded px-1.5 py-0.5 text-xs font-black text-white focus:outline-none truncate">
+                            </div>
+                            <div class="flex items-center justify-between gap-1 mt-1 px-0.5">
+                                <button onclick="event.stopPropagation(); toggleDesignateHost('${host.id}')"
+                                    title="切换此主播是否为本场主持"
+                                    class="btn-press px-1.5 py-0.5 rounded text-[10px] font-black transition ${
+                                        isDesignatedHost
+                                        ? 'bg-amber-400 text-night-950 shadow-sm'
+                                        : 'bg-night-950 text-slate-400 hover:text-amber-300 border border-night-700'
+                                    }">
+                                    ${isDesignatedHost ? '🎙️ 本场主持' : '设为主持'}
+                                </button>
+                                <span class="text-[10px] font-black tabular-nums ${acc.remainingBeans < 0 ? 'text-rose-400' : 'text-neon-cyan'}">
+                                    余:${acc.remainingBeans}豆
+                                </span>
+                            </div>
+                        </div>
+                        ${state.hosts.length > 1 ? `
+                            <button onclick="event.stopPropagation(); removeHost('${host.id}')" title="删除此主播"
+                                class="btn-press p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/60 rounded transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleDesignateHost(hostId) {
+            const target = state.hosts.find(h => h.id === hostId);
+            if (!target) return;
+            if (state.designatedHostId === hostId) {
+                state.designatedHostId = null;
+                showToast(`已取消「${target.name}」的本场主持身份`, '🎙️');
+            } else {
+                state.designatedHostId = hostId;
+                showToast(`已将「${target.name}」设为本场主持（自动扣除主持双费）`, '🎙️');
+            }
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function toggleAutoDeductOtherHostFees(checked) {
+            state.autoDeductOtherHostFees = checked;
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function selectHost(hostId) {
+            if (state.activeHostId === hostId) return;
+            state.activeHostId = hostId;
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function renameHost(hostId, newName) {
+            const host = state.hosts.find(h => h.id === hostId);
+            if (!host) return;
+            host.name = newName;
+            syncActiveHostNameTitles();
+            saveToLocalStorage();
+        }
+
+        function syncActiveHostNameTitles() {
+            const activeHost = getActiveHost();
+            const displayName = activeHost.name.trim() || '未命名主播';
+            document.getElementById('step2HostName').textContent = displayName;
+            document.getElementById('step4HostName').textContent = displayName;
+
+            const badge = document.getElementById('step2HostRoleBadge');
+            if (isRoomHost(activeHost.id)) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function addNewHost() {
+            hostSequence++;
+            const newId = 'host_' + Date.now();
+            state.hosts.push({
+                id: newId,
+                name: `主播${hostSequence}`,
+                totalDiamonds: 0,
+                singleCounts: {}
+            });
+            state.activeHostId = newId;
+            saveToLocalStorage();
+            renderAll();
+            showToast(`已添加「主播${hostSequence}」`, '➕');
+        }
+
+        function removeHost(hostId) {
+            if (state.hosts.length <= 1) return;
+            const target = state.hosts.find(h => h.id === hostId);
+            state.hosts = state.hosts.filter(h => h.id !== hostId);
+            if (state.activeHostId === hostId) {
+                state.activeHostId = state.hosts[0].id;
+            }
+            if (state.designatedHostId === hostId) {
+                state.designatedHostId = null;
+            }
+            saveToLocalStorage();
+            renderAll();
+            showToast(`已移除「${target ? target.name : '主播'}」`, '🗑️');
+        }
+
+        /* =========================================================
+           步骤 2：当前主播豆数、追加豆数累加器与单人/双费项扣除
+           ========================================================= */
+        function toggleAppendPanel(forceState) {
+            const panel = document.getElementById('appendGiftPanel');
+            const isHidden = panel.classList.contains('hidden');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : isHidden;
+
+            if (shouldShow) {
+                panel.classList.remove('hidden');
+                const input = document.getElementById('appendAmountInput');
+                input.value = '';
+                input.focus();
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function confirmAppendDiamonds() {
+            const input = document.getElementById('appendAmountInput');
+            const addVal = Math.max(0, Number(input.value) || 0);
+            if (addVal <= 0) {
+                showToast('请输入大于 0 的追加钻石数', '⚠️');
+                return;
+            }
+            const activeHost = getActiveHost();
+            activeHost.totalDiamonds = (Number(activeHost.totalDiamonds) || 0) + addVal;
+            document.getElementById('totalDiamondsInput').value = activeHost.totalDiamonds;
+            input.value = '';
+            toggleAppendPanel(false);
+            saveToLocalStorage();
+            renderAll();
+            showToast(`已为「${activeHost.name}」追加 +${addVal} 钻/豆！`, '💎');
+        }
+
+        function renderStep2Workspace() {
+            const activeHost = getActiveHost();
+            const acc = computeHostAccount(activeHost);
+
+            syncActiveHostNameTitles();
+
+            const inputEl = document.getElementById('totalDiamondsInput');
+            if (document.activeElement !== inputEl) {
+                inputEl.value = activeHost.totalDiamonds > 0 ? activeHost.totalDiamonds : '';
+            }
+
+            document.getElementById('formulaTotal').textContent = acc.total.toLocaleString();
+            document.getElementById('formulaSingle').textContent = acc.singleDeducted.toLocaleString();
+            document.getElementById('formulaAllMic').textContent = acc.allMicDeducted.toLocaleString();
+
+            const remEl = document.getElementById('formulaRemaining');
+            remEl.textContent = acc.remainingBeans.toLocaleString();
+            remEl.className = acc.remainingBeans < 0 
+                ? 'text-sm sm:text-lg font-black text-rose-400' 
+                : 'text-sm sm:text-lg font-black text-neon-cyan';
+
+            // 切换普通主播 vs 本场主持的提示框
+            const normalHint = document.getElementById('normalAnchorHint');
+            const hostHint = document.getElementById('activeHostHint');
+            if (acc.isHostRole) {
+                normalHint.classList.add('hidden');
+                hostHint.classList.remove('hidden');
+                document.getElementById('autoDeductOtherHostFeesCheck').checked = state.autoDeductOtherHostFees;
+                document.getElementById('crossHostFeeAmount').textContent = acc.crossHostFeeRaw.toLocaleString();
+            } else {
+                normalHint.classList.remove('hidden');
+                hostHint.classList.add('hidden');
+            }
+
+            const paidFeeBadge = document.getElementById('paidFeeBadge');
+            if (acc.paidPureFeeTotal > 0) {
+                paidFeeBadge.classList.remove('hidden');
+                paidFeeBadge.textContent = acc.isHostRole
+                    ? `已记录纯双费/冠名：${acc.paidPureFeeTotal.toLocaleString()} 钻（已扣除本场主持收到的 ${acc.paidPureFeeHost} 豆主持费）`
+                    : `已记录纯双费/冠名：${acc.paidPureFeeTotal.toLocaleString()} 钻（大头${acc.paidPureFeeHead} + 主持${acc.paidPureFeeHost}，扣普通主播 0 豆）`;
+            } else {
+                paidFeeBadge.classList.add('hidden');
+            }
+
+            // 渲染四分类标签
+            const catContainer = document.getElementById('singleCategoryTabs');
+            catContainer.innerHTML = SINGLE_CATEGORIES.map(cat => {
+                const isActive = state.activeCategory === cat.id;
+                const selectedCount = SINGLE_ITEMS
+                    .filter(i => i.category === cat.id)
+                    .reduce((sum, i) => sum + (activeHost.singleCounts[i.id] || 0), 0);
+
+                return `
+                    <button onclick="setSingleCategory('${cat.id}')"
+                        class="btn-press py-2 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 ${
+                            isActive 
+                            ? 'bg-neon-purple text-white border-neon-purple shadow-md shadow-neon-purple/30' 
+                            : 'bg-night-800 text-slate-300 border-night-700 hover:border-night-600'
+                        }">
+                        <span>${cat.label}</span>
+                        ${selectedCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-neon-gold text-night-950 text-[10px] font-black">${selectedCount}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            // 渲染当前分类下的单人卡片（根据是否为本场主持动态显示实际扣除豆数）
+            const gridContainer = document.getElementById('singleItemsGrid');
+            const items = SINGLE_ITEMS.filter(i => i.category === state.activeCategory);
+
+            gridContainer.innerHTML = items.map(item => {
+                const count = activeHost.singleCounts[item.id] || 0;
+                const isSelected = count > 0;
+                const actualDeductPerUnit = acc.isHostRole ? (item.netBeans + item.hostShare) : item.netBeans;
+
+                let deductBadge = '';
+                if (acc.isHostRole) {
+                    if (item.netBeans === 0) {
+                        deductBadge = `<span class="text-xs font-black text-amber-300 bg-amber-950/80 border border-amber-500/50 px-1.5 py-0.5 rounded tabular-nums">扣主持费 -${item.hostShare.toLocaleString()} 豆</span>`;
+                    } else {
+                        deductBadge = `<span class="text-xs font-black text-rose-300 bg-rose-950/80 border border-amber-400/60 px-1.5 py-0.5 rounded tabular-nums">扣单人${item.netBeans}+主持${item.hostShare} = -${actualDeductPerUnit.toLocaleString()} 豆</span>`;
+                    }
+                } else {
+                    if (item.netBeans === 0) {
+                        deductBadge = `<span class="text-xs font-black text-amber-300 bg-amber-950/80 border border-amber-500/40 px-1.5 py-0.5 rounded tabular-nums">扣主播 0 豆 (仅记双费)</span>`;
+                    } else {
+                        deductBadge = `<span class="text-xs font-black text-rose-400 bg-rose-950/70 border border-rose-500/40 px-1.5 py-0.5 rounded tabular-nums">扣主播 -${item.netBeans.toLocaleString()} 豆</span>`;
+                    }
+                }
+
+                return `
+                    <div class="rounded-xl p-3 border transition flex items-center justify-between gap-3 ${
+                        isSelected 
+                        ? 'bg-night-800 border-neon-gold shadow-md shadow-neon-gold/10' 
+                        : 'bg-night-800/40 border-night-700/80 hover:border-night-600'
+                    }">
+                        <div class="cursor-pointer flex-1 min-w-0" onclick="changeSingleItemCount('${item.id}', 1)">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-sm font-bold text-white">${item.name}</span>
+                                ${deductBadge}
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-1">${item.breakdownTag}</div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeSingleItemCount('${item.id}', -1)" ${count === 0 ? 'disabled' : ''}
+                                class="btn-press w-8 h-8 rounded-lg flex items-center justify-center font-bold text-base transition ${
+                                    count > 0 ? 'bg-night-700 hover:bg-rose-800 text-white' : 'bg-night-950 text-slate-600 cursor-not-allowed'
+                                }">-</button>
+                            <span class="w-6 text-center text-sm font-black tabular-nums ${isSelected ? 'text-neon-gold' : 'text-slate-500'}">${count}</span>
+                            <button onclick="changeSingleItemCount('${item.id}', 1)"
+                                class="btn-press w-8 h-8 rounded-lg bg-neon-purple hover:bg-purple-500 text-white flex items-center justify-center font-bold text-base transition">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setSingleCategory(catId) {
+            state.activeCategory = catId;
+            saveToLocalStorage();
+            renderStep2Workspace();
+        }
+
+        function updateCurrentHostDiamonds(val) {
+            const activeHost = getActiveHost();
+            activeHost.totalDiamonds = Math.max(0, Number(val) || 0);
+            saveToLocalStorage();
+            renderTopHostTabs();
+            renderStep2Workspace();
+            renderStep4Results();
+        }
+
+        function quickAddDiamonds(amount) {
+            const activeHost = getActiveHost();
+            activeHost.totalDiamonds = (Number(activeHost.totalDiamonds) || 0) + amount;
+            document.getElementById('totalDiamondsInput').value = activeHost.totalDiamonds;
+            saveToLocalStorage();
+            renderTopHostTabs();
+            renderStep2Workspace();
+            renderStep4Results();
+        }
+
+        function clearCurrentHostDiamonds() {
+            const activeHost = getActiveHost();
+            activeHost.totalDiamonds = 0;
+            document.getElementById('totalDiamondsInput').value = '';
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function changeSingleItemCount(itemId, delta) {
+            const activeHost = getActiveHost();
+            const current = activeHost.singleCounts[itemId] || 0;
+            const next = Math.max(0, current + delta);
+            if (next === 0) {
+                delete activeHost.singleCounts[itemId];
+            } else {
+                activeHost.singleCounts[itemId] = next;
+            }
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function clearCurrentHostSingleItems() {
+            const activeHost = getActiveHost();
+            activeHost.singleCounts = {};
+            saveToLocalStorage();
+            renderAll();
+            showToast(`已清零「${activeHost.name}」的已点项目`, '🧹');
+        }
+
+        /* =========================================================
+           步骤 3：全麦才艺同步扣除（8项）
+           ========================================================= */
+        function renderStep3AllMic() {
+            let perHostDeducted = 0;
+            ALL_MIC_ITEMS.forEach(item => {
+                perHostDeducted += item.price * (state.allMicCounts[item.id] || 0);
+            });
+            document.getElementById('allMicPerHostTotal').textContent = perHostDeducted.toLocaleString();
+
+            const container = document.getElementById('allMicButtonsGrid');
+            container.innerHTML = ALL_MIC_ITEMS.map(item => {
+                const count = state.allMicCounts[item.id] || 0;
+                const isActive = count > 0;
+                return `
+                    <div class="rounded-xl p-2.5 border transition flex flex-col justify-between gap-2 ${
+                        isActive 
+                        ? 'bg-cyan-950/40 border-neon-cyan shadow-md shadow-neon-cyan/10' 
+                        : 'bg-night-800/60 border-night-700 hover:border-night-600'
+                    }">
+                        <button onclick="changeAllMicCount('${item.id}', 1)" class="btn-press text-left w-full">
+                            <div class="text-xs sm:text-sm font-bold text-white flex items-center justify-between gap-1">
+                                <span>${item.name}</span>
+                                <span class="text-neon-gold font-black tabular-nums">(${item.price})</span>
+                            </div>
+                        </button>
+
+                        <div class="flex items-center justify-between pt-1.5 border-t border-night-700/70">
+                            <span class="text-[11px] tabular-nums ${isActive ? 'text-neon-cyan font-bold' : 'text-slate-500'}">
+                                ${isActive ? `每人扣 -${item.price * count} 豆` : '点击 +1 同步扣'}
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="changeAllMicCount('${item.id}', -1)" ${count === 0 ? 'disabled' : ''}
+                                    class="btn-press w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs transition ${
+                                        count > 0 ? 'bg-night-700 hover:bg-rose-800 text-white' : 'bg-night-900 text-slate-600 cursor-not-allowed'
+                                    }">-</button>
+                                <span class="w-5 text-center text-xs font-black tabular-nums ${isActive ? 'text-neon-cyan' : 'text-slate-500'}">${count}</span>
+                                <button onclick="changeAllMicCount('${item.id}', 1)"
+                                    class="btn-press w-6 h-6 rounded-md bg-neon-cyan/80 hover:bg-neon-cyan text-night-950 flex items-center justify-center font-black text-xs transition">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function changeAllMicCount(itemId, delta) {
+            const current = state.allMicCounts[itemId] || 0;
+            const next = Math.max(0, current + delta);
+            if (next === 0) {
+                delete state.allMicCounts[itemId];
+            } else {
+                state.allMicCounts[itemId] = next;
+            }
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function resetAllMicCounts() {
+            state.allMicCounts = {};
+            saveToLocalStorage();
+            renderAll();
+            showToast('已清空所有全麦才艺次数', '🧹');
+        }
+
+        /* =========================================================
+           步骤 4：结算核对与双费明细
+           ========================================================= */
+        function populateTargetGoalSelect() {
+            const select = document.getElementById('targetGoalSelect');
+            GOAL_TARGETS.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = `${item.name}｜需 ${item.netBeans.toLocaleString()} 豆｜双费 ${item.dualFee.toLocaleString()} 钻 (大头${item.managerShare}+主持${item.hostShare})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderStep4Results() {
+            const activeHost = getActiveHost();
+            const acc = computeHostAccount(activeHost);
+            const beans = acc.remainingBeans;
+
+            const heroValEl = document.getElementById('heroRemainingValue');
+            const heroBoxEl = document.getElementById('heroRemainingBox');
+            const warningEl = document.getElementById('heroWarningText');
+            const paidFeeEl = document.getElementById('heroPaidFeeSummary');
+
+            heroValEl.textContent = beans.toLocaleString();
+            if (beans < 0) {
+                heroBoxEl.className = 'text-2xl sm:text-4xl font-black text-rose-400 tabular-nums tracking-tight';
+                warningEl.classList.remove('hidden');
+            } else {
+                heroBoxEl.className = 'text-2xl sm:text-4xl font-black text-neon-cyan tabular-nums tracking-tight';
+                warningEl.classList.add('hidden');
+            }
+
+            if (acc.isHostRole && (acc.ownHostFeeDeducted > 0 || acc.crossHostFeeApplied > 0)) {
+                paidFeeEl.classList.remove('hidden');
+                paidFeeEl.innerHTML = `🎙️ 本场主持账户已自动扣除收到的主持费：<strong>${(acc.ownHostFeeDeducted + acc.crossHostFeeApplied).toLocaleString()} 豆</strong>（本人项 ${acc.ownHostFeeDeducted} 豆 + 他麦项 ${acc.crossHostFeeApplied} 豆）`;
+            } else if (acc.paidPureFeeTotal > 0) {
+                paidFeeEl.classList.remove('hidden');
+                paidFeeEl.innerHTML = `✅ 已记录纯双费/冠名：<strong>${acc.paidPureFeeTotal.toLocaleString()} 钻</strong>（大头已收 ${acc.paidPureFeeHead.toLocaleString()} 钻 + 主持已收 ${acc.paidPureFeeHost.toLocaleString()} 钻）`;
+            } else {
+                paidFeeEl.classList.add('hidden');
+            }
+
+            const selectedGoalId = document.getElementById('targetGoalSelect').value;
+            const container = document.getElementById('analysisResultContainer');
+
+            if (selectedGoalId !== 'auto') {
+                const goal = GOAL_TARGETS.find(i => i.id === selectedGoalId);
+                if (!goal) return;
+
+                const diff = goal.netBeans - beans;
+                if (diff <= 0) {
+                    const leftover = Math.abs(diff);
+                    container.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-500/70 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-base sm:text-lg font-black text-emerald-300">✅ 【${goal.name}】已达标！</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-night-950 text-neon-cyan text-xs font-bold tabular-nums">
+                                    门槛 ${goal.netBeans.toLocaleString()} 豆 ｜ 溢出 ${leftover.toLocaleString()} 豆
+                                </span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-200">
+                                1️⃣ <strong>主播有效豆数</strong>：<span class="text-emerald-400 font-bold">✅ 已达标（无需再补送给主播，剩余零头 ${leftover.toLocaleString()} 豆）</span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-200 bg-night-950/70 p-3 rounded-xl border border-neon-gold/40">
+                                2️⃣ <strong>应补双费明细</strong>：<span class="text-neon-gold font-black text-base tabular-nums">${goal.dualFee.toLocaleString()} 钻</span>
+                                （<strong>大头：${goal.managerShare.toLocaleString()} 钻</strong> ＋ <strong>主持：${goal.hostShare.toLocaleString()} 钻</strong>）<br>
+                                👉 请玩家点击补送：<strong class="text-white underline decoration-neon-gold">${goal.dualFeeButtonName}</strong>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-amber-950/50 border-2 border-amber-500/70 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-base sm:text-lg font-black text-amber-300">⏳ 目标：【${goal.name}】</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-night-950 text-slate-300 text-xs font-bold tabular-nums">
+                                    需 ${goal.netBeans.toLocaleString()} 豆 ｜ 当前 ${Math.max(0, beans).toLocaleString()} 豆
+                                </span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-200">
+                                1️⃣ <strong>主播豆数差额</strong>：<span class="text-rose-400 font-black text-base tabular-nums">⚠️ 还需补送给主播：${diff.toLocaleString()} 豆 (钻石)</span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-200 bg-night-950/70 p-3 rounded-xl border border-neon-gold/40">
+                                2️⃣ <strong>达标后应补双费</strong>：<span class="text-neon-gold font-black text-base tabular-nums">${goal.dualFee.toLocaleString()} 钻</span>
+                                （<strong>大头：${goal.managerShare.toLocaleString()} 钻</strong> ＋ <strong>主持：${goal.hostShare.toLocaleString()} 钻</strong>）<br>
+                                👉 需点击补送：<strong class="text-white underline decoration-neon-gold">${goal.dualFeeButtonName}</strong>
+                            </div>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const qualified = GOAL_TARGETS
+                .filter(item => beans >= item.netBeans)
+                .sort((a, b) => b.netBeans - a.netBeans || a.dualFee - b.dualFee);
+
+            let html = '';
+
+            if (qualified.length === 0) {
+                const lowest = GOAL_TARGETS[0];
+                const needMore = lowest.netBeans - Math.max(0, beans);
+                html += `
+                    <div class="p-4 rounded-2xl bg-night-950/75 border border-night-700 text-center space-y-2">
+                        <div class="text-sm font-bold text-slate-300">当前剩余有效豆数（${Math.max(0, beans).toLocaleString()} 豆）暂未达到最低含双费项目门槛</div>
+                        <div class="text-xs sm:text-sm text-neon-gold">
+                            ⚠️ 还需补送给主播 <strong class="text-rose-400 text-base tabular-nums">${needMore.toLocaleString()} 豆(钻石)</strong> 即可达标【${lowest.name} (需 ${lowest.netBeans} 豆)】，并补送【${lowest.dualFeeButtonName}】
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `<div class="text-xs font-bold text-emerald-400 mb-1">✅ 当前剩余有效豆数 ${beans.toLocaleString()} 豆，已达标以下才艺选项（共 ${qualified.length} 项，同净豆已并列对比）：</div>`;
+                html += qualified.map(item => {
+                    const leftover = beans - item.netBeans;
+                    return `
+                        <div class="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-600/50 hover:border-emerald-400 transition space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm sm:text-base font-black text-emerald-300">${item.name}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-night-950 text-slate-200 border border-night-700 text-xs font-bold tabular-nums">
+                                    已达标 (门槛 ${item.netBeans.toLocaleString()} 豆｜溢出 <strong class="text-neon-cyan">${leftover.toLocaleString()}</strong> 豆)
+                                </span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-200 flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                                <span>
+                                    应补双费：<strong class="text-neon-gold tabular-nums">${item.dualFee.toLocaleString()} 钻</strong>
+                                    <span class="text-slate-400 text-xs">(大头 ${item.managerShare} 钻 + 主持 ${item.hostShare} 钻)</span>
+                                </span>
+                                <span class="text-xs font-bold text-white bg-night-950/80 px-2.5 py-1 rounded-lg border border-neon-gold/40">
+                                    点选：${item.dualFeeButtonName}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const higher = GOAL_TARGETS.filter(item => item.netBeans > Math.max(0, beans));
+            if (higher.length > 0 && qualified.length > 0) {
+                const nextBeans = higher[0].netBeans;
+                const nextGroup = higher.filter(i => i.netBeans === nextBeans);
+                const diffNext = nextBeans - Math.max(0, beans);
+                const names = nextGroup.map(i => `${i.name}(补双费${i.dualFee}钻)`).join(' 或 ');
+                html += `
+                    <div class="p-3 rounded-xl bg-amber-950/35 border border-amber-600/40 text-xs text-amber-200">
+                        🚀 <strong>想往上凑更高一档？</strong> 还需补送给主播 <strong class="text-rose-400 tabular-nums">${diffNext.toLocaleString()} 豆</strong> 即可达标：${names}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        /* =========================================================
+           公屏播报一键复制（自然流畅的语音厅日常用语）
+           ========================================================= */
+        function copyCurrentHostReport() {
+            const playerName = document.getElementById('playerNameInput').value.trim() || '玩家';
+            const host = getActiveHost();
+            const hostName = host.name.trim() || '主播';
+            const acc = computeHostAccount(host);
+
+            const selectedGoalId = document.getElementById('targetGoalSelect').value;
+            let resultSentence = '';
+
+            if (selectedGoalId !== 'auto') {
+                const goal = GOAL_TARGETS.find(i => i.id === selectedGoalId);
+                const diff = goal.netBeans - acc.remainingBeans;
+                if (diff <= 0) {
+                    resultSentence = `已达标「${goal.name}(需${goal.netBeans}豆)」，溢出 ${Math.abs(diff)} 豆，请玩家补送「${goal.dualFeeButtonName}」(大头${goal.managerShare}钻+主持${goal.hostShare}钻)即可安排！`;
+                } else {
+                    resultSentence = `凑「${goal.name}(需${goal.netBeans}豆)」还需补送给主播 ${diff} 豆(钻石)，达标后请补送「${goal.dualFeeButtonName}」(大头${goal.managerShare}钻+主持${goal.hostShare}钻)！`;
+                }
+            } else {
+                const qualified = GOAL_TARGETS
+                    .filter(item => acc.remainingBeans >= item.netBeans)
+                    .sort((a, b) => b.netBeans - a.netBeans);
+
+                if (qualified.length > 0) {
+                    const topBeans = qualified[0].netBeans;
+                    const topGroup = qualified.filter(i => i.netBeans === topBeans);
+                    const leftover = acc.remainingBeans - topBeans;
+                    if (topGroup.length === 1) {
+                        const g = topGroup[0];
+                        resultSentence = `已达标「${g.name}(需${topBeans}豆)」，溢出 ${leftover} 豆，请玩家补送「${g.dualFeeButtonName}」(大头${g.managerShare}钻+主持${g.hostShare}钻)即可安排！`;
+                    } else {
+                        const opts = topGroup.map(i => `「${i.name}」(补${i.dualFee}钻双费)`).join(' 或 ');
+                        resultSentence = `已达标 ${opts}（门槛${topBeans}豆，溢出 ${leftover} 豆），请玩家补点对应双费即可安排！`;
+                    }
+                } else {
+                    const lowest = GOAL_TARGETS[0];
+                    const need = lowest.netBeans - Math.max(0, acc.remainingBeans);
+                    resultSentence = `暂未达标，距离「${lowest.name}(需${lowest.netBeans}豆)」还需补送给主播 ${need} 豆(钻石)，达标后需补「${lowest.dualFeeButtonName}」！`;
+                }
+            }
+
+            const roleNote = acc.isHostRole ? '[本场主持已扣主持费]' : '';
+            const paidFeeNote = (!acc.isHostRole && acc.paidPureFeeTotal > 0) ? `（另已记录纯双费/冠名 ${acc.paidPureFeeTotal} 钻）` : '';
+            const reportText = `【暗．倾心才艺对账】${playerName}给「${hostName}」${roleNote}累计 ${acc.total} 钻(豆)，扣除已点单人/主持费(${acc.singleDeducted})与全麦(${acc.allMicDeducted})，剩余有效豆数 ${acc.remainingBeans} 豆${paidFeeNote}！${resultSentence}`;
+            execCopyText(reportText, `已复制「${hostName}」公屏播报！`);
+        }
+
+        function copyAllHostsReport() {
+            const playerName = document.getElementById('playerNameInput').value.trim() || '玩家';
+            const lines = [`【暗．倾心全厅才艺对账汇总】${playerName}在麦主播明细：`];
+
+            state.hosts.forEach((host, index) => {
+                const hostName = host.name.trim() || `主播${index + 1}`;
+                const acc = computeHostAccount(host);
+                const qualified = GOAL_TARGETS
+                    .filter(item => acc.remainingBeans >= item.netBeans)
+                    .sort((a, b) => b.netBeans - a.netBeans);
+
+                let status = '';
+                if (qualified.length > 0) {
+                    const topBeans = qualified[0].netBeans;
+                    const names = qualified.filter(i => i.netBeans === topBeans).map(i => `${i.name}(补${i.dualFee}钻)`).join('/');
+                    status = `已达标：${names}，溢出 ${acc.remainingBeans - topBeans} 豆`;
+                } else {
+                    status = `未达标(还差 ${152 - Math.max(0, acc.remainingBeans)} 豆达高试)`;
+                }
+
+                const roleTag = acc.isHostRole ? '[本场主持]' : '';
+                const paidNote = (!acc.isHostRole && acc.paidPureFeeTotal > 0) ? `[已补纯双费${acc.paidPureFeeTotal}钻]` : '';
+                lines.push(`${index + 1}.「${hostName}」${roleTag}累计${acc.total} - 单人/主持费${acc.singleDeducted} - 全麦${acc.allMicDeducted} ＝ 剩余 ${acc.remainingBeans} 豆${paidNote}｜${status}`);
+            });
+
+            execCopyText(lines.join('\n'), '已复制全厅多主播汇总对账单！');
+        }
+
+        function execCopyText(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, '📋');
+            } catch (err) {
+                showToast('复制失败，请手动长按复制', '❌');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '✅') {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            box.classList.remove('opacity-0', '-translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        /* =========================================================
+           弹窗控制：操作教学 & 全部清空
+           ========================================================= */
+        function openTutorialModal() {
+            const modal = document.getElementById('tutorialModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTutorialModal() {
+            const modal = document.getElementById('tutorialModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetNextPlayer() {
+            document.getElementById('playerNameInput').value = '';
+            document.getElementById('targetGoalSelect').value = 'auto';
+            toggleAppendPanel(false);
+            state.allMicCounts = {};
+            state.hosts.forEach(host => {
+                host.totalDiamonds = 0;
+                host.singleCounts = {};
+            });
+            saveToLocalStorage();
+            renderAll();
+            showToast('已重置豆数，在麦主播名单与主持标记已保留，可核对下一位玩家！', '🔄');
+        }
+
+        function openResetAllModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetAllModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetAll() {
+            document.getElementById('playerNameInput').value = '';
+            document.getElementById('targetGoalSelect').value = 'auto';
+            toggleAppendPanel(false);
+            hostSequence = 2;
+            state = {
+                activeCategory: 'voice',
+                activeHostId: 'host_1',
+                designatedHostId: null,
+                autoDeductOtherHostFees: true,
+                allMicCounts: {},
+                hosts: [
+                    { id: 'host_1', name: '主播1', totalDiamonds: 0, singleCounts: {} },
+                    { id: 'host_2', name: '主播2', totalDiamonds: 0, singleCounts: {} }
+                ]
+            };
+            saveToLocalStorage();
+            closeResetAllModal();
+            renderAll();
+            showToast('已全部清空恢复默认设置！', '✨');
+        }
+
+        function renderAll() {
+            renderTopHostTabs();
+            renderStep2Workspace();
+            renderStep3AllMic();
+            renderStep4Results();
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
